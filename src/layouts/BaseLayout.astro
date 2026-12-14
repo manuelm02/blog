@@ -25,6 +25,12 @@ const year = new Date().getFullYear();
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" id="meta-theme-color" content="#F7F7F4" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Manuelm" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={pageTitle} />
@@ -35,7 +41,10 @@ const year = new Date().getFullYear();
         var stored = null;
         try { stored = localStorage.getItem('manuelm-blog-theme'); } catch (e) {}
         var preferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-theme', stored === 'dark' || stored === 'light' ? stored : preferred);
+        var resolved = stored === 'dark' || stored === 'light' ? stored : preferred;
+        document.documentElement.setAttribute('data-theme', resolved);
+        var metaTheme = document.getElementById('meta-theme-color');
+        if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#090A0D' : '#F7F7F4');
       })();
     </script>
   </head>
@@ -60,6 +69,8 @@ const year = new Date().getFullYear();
       (function () {
         window.__setBlogTheme = function (theme) {
           document.documentElement.setAttribute('data-theme', theme);
+          var metaTheme = document.getElementById('meta-theme-color');
+          if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#090A0D' : '#F7F7F4');
           try { localStorage.setItem('manuelm-blog-theme', theme); } catch (e) {}
         };
         window.__toggleBlogTheme = function () {
