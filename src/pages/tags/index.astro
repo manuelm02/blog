@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedPosts, getTagCounts, tagUrl } from '../../lib/posts';
+
+const posts = await getPublishedPosts();
+const tags = getTagCounts(posts);
+---
+
+<BaseLayout title="标签" description="按标签浏览 Manuelm's Blog 文章">
+  <header class="page-head">
+    <h1 class="page-title">标签</h1>
+    <span class="page-meta">共 {tags.length} 个标签</span>
+  </header>
+
+  {tags.length > 0 ? (
+    <div class="tag-grid">
+      {tags.map((item) => (
+        <a class="tag-card" href={tagUrl(item.tag)}>
+          <span>#{item.tag}</span>
+          <span class="tag-card-count">{item.count}</span>
+        </a>
+      ))}
+    </div>
+  ) : (
+    <div class="empty-box">
+      <p class="empty-title">暂无标签</p>
+      <p class="empty-sub">发布带 tags 的文章后会自动生成标签索引。</p>
+    </div>
+  )}
+</BaseLayout>

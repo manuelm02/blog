@@ -1,0 +1,306 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostRow from '../components/PostRow.astro';
+import { SITE } from '../site.config';
+import { formatDate, getPublishedPosts, getTagCounts, postUrl, tagUrl } from '../lib/posts';
+
+const posts = await getPublishedPosts();
+const latestPosts = posts.slice(0, 10);
+const tagCounts = getTagCounts(posts);
+
+const terminalPayload = JSON.stringify({
+  domain: SITE.domain,
+  edge: SITE.edgeProvider,
+  postCount: posts.length,
+  tags: tagCounts.map((t) => ({ tag: t.tag, count: t.count, url: tagUrl(t.tag) })),
+  recent: posts.slice(0, 5).map((p) => ({
+    title: p.data.title,
+    date: formatDate(p.data.pubDate),
+    url: postUrl(p.id),
+  })),
+}).replace(/</g, '\\u003c');
+---
+
+<BaseLayout>
+  <section class="tui-shell" aria-label="站点概览">
+    <div class="hero-grid">
+      <div class="hero-left" id="hero-left">
+        <div class="cross-x" id="cross-x" aria-hidden="true"></div>
+        <div class="cross-y" id="cross-y" aria-hidden="true"></div>
+        <span class="coord-tag" id="coord-tag" aria-hidden="true">X:000 Y:000</span>
+
+        <div class="title-center">
+          <h1 class="tui-title" id="tui-title" data-text={SITE.title} aria-label={SITE.title}>
+            <noscript>{SITE.title}</noscript>
+          </h1>
+          <p class="motto-line">
+            <span class="motto-prefix" aria-hidden="true">//</span>
+            <span>{SITE.motto}</span>
+          </p>
+        </div>
+
+        <div class="status-row">
+          <span>
+            <i class="px-dot" aria-hidden="true"></i>
+            <span id="tui-clock">--:--:--</span>
+          </span>
+          <span id="tui-year-progress" aria-label="今年进度"></span>
+        </div>
+      </div>
+
+      <div class="term-col">
+        <div class="term-win">
+          <div class="term-top">
+            <span class="sq" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>{SITE.terminalPrompt}</span>
+          </div>
+          <div class="term-out" id="term-out" aria-live="polite"></div>
+          <form class="term-input-row" id="term-form" autocomplete="off">
+            <span class="tp" aria-hidden="true">$</span>
+            <input
+              class="term-input"
+              id="term-input"
+              type="text"
+              placeholder="输入 help 查看命令"
+              aria-label="终端命令输入"
+            />
+          </form>
+          <div class="term-foot">
+            <div class="term-btns" role="group" aria-label="快捷命令">
+              <button class="active" data-cmd="tags" type="button">tags</button>
+              <button data-cmd="ping" type="button">ping</button>
+              <button data-cmd="ls" type="button">ls</button>
+              <button data-cmd="help" type="button">help</button>
+            </div>
+            <span class="tdim" style="font-size: 10px;">ENTER</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-block" aria-labelledby="latest-heading">
+    <div class="section-head">
+      <h2 class="section-title" id="latest-heading">
+        <span>最新文章</span>
+        <span class="section-count">{posts.length}</span>
+      </h2>
+      {posts.length > 0 && (
+        <a class="section-more" href="/posts/">全部文章 →</a>
+      )}
+    </div>
+
+    {latestPosts.length > 0 ? (
+      <ol class="post-list">
+        {latestPosts.map((post, i) => (
+          <PostRow post={post} index={i + 1} />
+        ))}
+      </ol>
+    ) : (
+      <div class="empty-box">
+        <p class="empty-title">暂无文章</p>
+        <p class="empty-sub">还没有发布第一篇文章，写好后会自动出现在这里。</p>
+      </div>
+    )}
+  </section>
+
+  <script id="tui-data" type="application/json" set:html={terminalPayload} />
+
+  <script is:inline>
+    (function () {
+      // 1. Live Clock & Dynamic Year Progress Bar
+      var clk = document.getElementById('tui-clock');
+      var yearEl = document.getElementById('tui-year-progress');
+      function updateTime() {
+        var now = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        if (clk) {
+          clk.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+        }
+        if (yearEl) {
+          var y = now.getFullYear();
+          var start = new Date(y, 0, 1).getTime();
+          var end = new Date(y + 1, 0, 1).getTime();
+          var ratio = Math.max(0, Math.min(1, (now.getTime() - start) / (end - start)));
+          var pct = Math.round(ratio * 100);
+          var filled = Math.round(ratio * 10);
+          var bar = '█'.repeat(filled) + '░'.repeat(10 - filled);
+          yearEl.innerHTML = y + ' <span style="color:var(--klein-ink);">' + bar + '</span> ' + pct + '%';
+        }
+      }
+      updateTime();
+      setInterval(updateTime, 1000);
+
+      // 2. Left Crosshair Coordinate Tracking
+      var stage = document.getElementById('hero-left');
+      var cx = document.getElementById('cross-x');
+      var cy = document.getElementById('cross-y');
+      var coord = document.getElementById('coord-tag');
+      if (stage && cx && cy && coord) {
+        stage.addEventListener('pointermove', function (e) {
+          if (e.pointerType === 'touch') return;
+          var r = stage.getBoundingClientRect();
+          var x = Math.max(0, Math.round(e.clientX - r.left));
+          var y = Math.max(0, Math.round(e.clientY - r.top));
+          stage.classList.add('tracking');
+          cx.style.top = y + 'px';
+          cy.style.left = x + 'px';
+          coord.textContent = 'X:' + String(x).padStart(3, '0') + ' Y:' + String(y).padStart(3, '0');
+        });
+        stage.addEventListener('pointerleave', function () {
+          stage.classList.remove('tracking');
+        });
+      }
+
+      // 3. TUI Selection-Block Sweep on Title
+      var titleEl = document.getElementById('tui-title');
+      if (titleEl) {
+        var text = titleEl.getAttribute('data-text') || "Manuelm's Blog";
+        var blueStart = text.lastIndexOf(' ');
+        titleEl.textContent = '';
+        var chars = [];
+        for (var i = 0; i < text.length; i++) {
+          var sp = document.createElement('span');
+          var isSpace = text[i] === ' ';
+          var isBlue = blueStart >= 0 && i > blueStart;
+          sp.className = 't-ch' + (isSpace ? ' is-sp' : '') + (isBlue ? ' is-blue' : '');
+          sp.textContent = isSpace ? '\u00A0' : text[i];
+          titleEl.appendChild(sp);
+          chars.push(sp);
+        }
+        var caret = document.createElement('span');
+        caret.className = 'title-caret';
+        caret.setAttribute('aria-hidden', 'true');
+        titleEl.appendChild(caret);
+
+        var sweeping = false;
+        function runSweep(origin) {
+          if (sweeping) return;
+          sweeping = true;
+          chars.forEach(function (sp, idx) {
+            if (sp.classList.contains('is-sp')) return;
+            var delay = Math.abs(idx - origin) * 28;
+            setTimeout(function () {
+              sp.classList.add('is-sel');
+              setTimeout(function () { sp.classList.remove('is-sel'); }, 220);
+            }, delay);
+          });
+          setTimeout(function () { sweeping = false; }, 420);
+        }
+        titleEl.addEventListener('pointerenter', function () { runSweep(0); });
+        titleEl.addEventListener('click', function (e) {
+          var idx = chars.indexOf(e.target);
+          runSweep(idx >= 0 ? idx : 0);
+        });
+      }
+
+      // 4. Interactive TUI Terminal (default: tags)
+      var dataEl = document.getElementById('tui-data');
+      var payload = { domain: 'blog.manuelm.top', edge: 'Cloudflare Pages', postCount: 0, tags: [], recent: [] };
+      try {
+        if (dataEl && dataEl.textContent) payload = JSON.parse(dataEl.textContent);
+      } catch (e) {}
+
+      var out = document.getElementById('term-out');
+      var form = document.getElementById('term-form');
+      var input = document.getElementById('term-input');
+      var btns = document.querySelectorAll('[data-cmd]');
+
+      function esc(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderTags() {
+        var head = '<div><span class="tp">$</span> tags</div>';
+        if (!payload.tags || !payload.tags.length) {
+          return head + '<div class="tdim">empty (0 tags) · 发文后自动汇总全部标签</div>';
+        }
+        var pills = payload.tags
+          .map(function (t) {
+            return '<a class="term-tag-pill" href="' + esc(t.url) + '">#' + esc(t.tag) + ' <span class="tdim">' + t.count + '</span></a>';
+          })
+          .join('');
+        return head + '<div class="term-tag-list">' + pills + '</div>';
+      }
+
+      function renderLs() {
+        var head = '<div><span class="tp">$</span> ls -lt ./posts | head -n 5</div>';
+        if (!payload.recent || !payload.recent.length) {
+          return head + '<div class="tdim">total 0 (发文后显示最近 5 篇，点击直达)</div>';
+        }
+        var rows = payload.recent
+          .map(function (p, i) {
+            var idx = String(i + 1).padStart(2, '0');
+            return '<div><span class="tdim">[' + idx + '] ' + esc(p.date) + '</span> <a class="term-link" href="' + esc(p.url) + '">' + esc(p.title) + '</a></div>';
+          })
+          .join('');
+        return head + rows;
+      }
+
+      function renderPing() {
+        return (
+          '<div><span class="tp">$</span> ping ' + esc(payload.domain) + '</div>' +
+          '<div>EDGE   : ' + esc(payload.edge) + '</div>' +
+          '<div>STATUS : <span class="tok">200 OK · healthy</span></div>' +
+          '<div>POSTS  : ' + payload.postCount + ' published</div>'
+        );
+      }
+
+      function renderHelp() {
+        return (
+          '<div><span class="tp">$</span> help</div>' +
+          '<div><span class="tp">tags</span>   查看全部文章标签</div>' +
+          '<div><span class="tp">ping</span>   检查博客边缘状态</div>' +
+          '<div><span class="tp">ls</span>     列出最近 5 篇文章</div>' +
+          '<div><span class="tp">theme</span>  切换宣纸 / 黑曜石主题</div>' +
+          '<div><span class="tp">clear</span>  清空终端输出</div>'
+        );
+      }
+
+      function exec(raw) {
+        if (!out) return;
+        var cmd = (raw || '').trim().toLowerCase();
+        if (!cmd) return;
+        btns.forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-cmd') === cmd);
+        });
+        if (cmd === 'clear') {
+          out.innerHTML = '';
+          return;
+        }
+        if (cmd === 'theme') {
+          var next = window.__toggleBlogTheme ? window.__toggleBlogTheme() : 'light';
+          out.innerHTML =
+            '<div><span class="tp">$</span> theme</div>' +
+            '<div class="tok">switched theme -&gt; ' + esc(next) + '</div>';
+          return;
+        }
+        if (cmd === 'tags') { out.innerHTML = renderTags(); return; }
+        if (cmd === 'ping') { out.innerHTML = renderPing(); return; }
+        if (cmd === 'ls') { out.innerHTML = renderLs(); return; }
+        if (cmd === 'help') { out.innerHTML = renderHelp(); return; }
+        out.innerHTML =
+          '<div><span class="tp">$</span> ' + esc(cmd) + '</div>' +
+          '<div class="tdim">command not found · 输入 help 查看可用命令</div>';
+      }
+
+      exec('tags');
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          exec(b.getAttribute('data-cmd'));
+        });
+      });
+      if (form && input) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          exec(input.value);
+          input.value = '';
+        });
+      }
+    })();
+  </script>
+</BaseLayout>

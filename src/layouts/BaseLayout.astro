@@ -1,0 +1,74 @@
+---
+import '../styles/global.css';
+import { SITE } from '../site.config';
+import Header from '../components/Header.astro';
+import SearchModal from '../components/SearchModal.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+}
+
+const { title, description = SITE.description, canonicalPath } = Astro.props;
+const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
+const canonicalUrl = new URL(canonicalPath ?? Astro.url.pathname, SITE.url).toString();
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang={SITE.locale} data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <script is:inline>
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem('manuelm-blog-theme'); } catch (e) {}
+        var preferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', stored === 'dark' || stored === 'light' ? stored : preferred);
+      })();
+    </script>
+  </head>
+  <body>
+    <Header />
+    <main class="page-main">
+      <div class="wrap">
+        <slot />
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <span>© {year} {SITE.author} · {SITE.domain}</span>
+        <div class="footer-links">
+          <a href="/rss.xml">RSS</a>
+          <a href={SITE.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+    </footer>
+    <SearchModal />
+    <script is:inline>
+      (function () {
+        window.__setBlogTheme = function (theme) {
+          document.documentElement.setAttribute('data-theme', theme);
+          try { localStorage.setItem('manuelm-blog-theme', theme); } catch (e) {}
+        };
+        window.__toggleBlogTheme = function () {
+          var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+          var next = current === 'dark' ? 'light' : 'dark';
+          window.__setBlogTheme(next);
+          return next;
+        };
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,155 @@
+<dialog class="search-dialog" id="search-dialog" aria-label="搜索文章">
+  <div class="search-head">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--ink-3); flex-shrink: 0;">
+      <circle cx="11" cy="11" r="8"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+    </svg>
+    <input
+      class="search-input"
+      id="search-input"
+      type="search"
+      placeholder="搜索标题、标签或摘要..."
+      autocomplete="off"
+    />
+    <button class="kbd" id="search-close" type="button" style="cursor: pointer;">ESC</button>
+  </div>
+  <div class="search-results" id="search-results"></div>
+  <div class="search-foot">
+    <span>↑↓ 选择 · Enter 打开</span>
+    <span id="search-count">0 篇</span>
+  </div>
+</dialog>
+
+<script is:inline>
+  (function () {
+    var dialog = document.getElementById('search-dialog');
+    var input = document.getElementById('search-input');
+    var resultsEl = document.getElementById('search-results');
+    var countEl = document.getElementById('search-count');
+    var openBtn = document.getElementById('open-search');
+    var closeBtn = document.getElementById('search-close');
+    if (!dialog || !input || !resultsEl || !countEl) return;
+
+    var indexData = null;
+    var activeIndex = -1;
+    var currentMatches = [];
+
+    function escHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function loadIndex() {
+      if (indexData !== null) return Promise.resolve(indexData);
+      return fetch('/search.json')
+        .then(function (res) { return res.ok ? res.json() : []; })
+        .then(function (data) {
+          indexData = Array.isArray(data) ? data : [];
+          return indexData;
+        })
+        .catch(function () {
+          indexData = [];
+          return indexData;
+        });
+    }
+
+    function render(query) {
+      var q = (query || '').trim().toLowerCase();
+      var list = indexData || [];
+      if (!list.length) {
+        currentMatches = [];
+        activeIndex = -1;
+        countEl.textContent = '0 篇';
+        resultsEl.innerHTML = '<div class="search-empty">暂无文章，发布第一篇文章后即可实时搜索。</div>';
+        return;
+      }
+      currentMatches = q
+        ? list.filter(function (item) {
+            var hay = [item.title, item.description, (item.tags || []).join(' ')].join(' ').toLowerCase();
+            return hay.indexOf(q) !== -1;
+          })
+        : list.slice(0, 12);
+
+      countEl.textContent = currentMatches.length + ' / ' + list.length + ' 篇';
+      if (!currentMatches.length) {
+        activeIndex = -1;
+        resultsEl.innerHTML = '<div class="search-empty">没有找到与 “' + escHtml(query) + '” 匹配的文章</div>';
+        return;
+      }
+
+      activeIndex = 0;
+      resultsEl.innerHTML = currentMatches
+        .map(function (item, idx) {
+          var tags = (item.tags || []).map(function (t) { return '#' + t; }).join(' ');
+          return (
+            '<a class="search-item' + (idx === 0 ? ' active' : '') + '" href="' + escHtml(item.url) + '" data-idx="' + idx + '">' +
+            '<div class="search-item-title">' + escHtml(item.title) + '</div>' +
+            '<div class="search-item-meta">' + escHtml(item.date) + (tags ? ' · ' + escHtml(tags) : '') + '</div>' +
+            '</a>'
+          );
+        })
+        .join('');
+    }
+
+    function updateActive() {
+      var items = resultsEl.querySelectorAll('.search-item');
+      items.forEach(function (el, idx) {
+        el.classList.toggle('active', idx === activeIndex);
+      });
+      if (items[activeIndex]) {
+        items[activeIndex].scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function openSearch() {
+      if (dialog.open) return;
+      dialog.showModal();
+      input.value = '';
+      loadIndex().then(function () {
+        render('');
+        input.focus();
+      });
+    }
+
+    function closeSearch() {
+      if (dialog.open) dialog.close();
+    }
+
+    if (openBtn) openBtn.addEventListener('click', openSearch);
+    if (closeBtn) closeBtn.addEventListener('click', closeSearch);
+    dialog.addEventListener('click', function (e) {
+      if (e.target === dialog) closeSearch();
+    });
+
+    input.addEventListener('input', function () {
+      render(input.value);
+    });
+
+    input.addEventListener('keydown', function (e) {
+      if (!currentMatches.length) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIndex = (activeIndex + 1) % currentMatches.length;
+        updateActive();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIndex = (activeIndex - 1 + currentMatches.length) % currentMatches.length;
+        updateActive();
+      } else if (e.key === 'Enter' && activeIndex >= 0 && currentMatches[activeIndex]) {
+        e.preventDefault();
+        window.location.href = currentMatches[activeIndex].url;
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (dialog.open) closeSearch();
+        else openSearch();
+      }
+    });
+  })();
+</script>

@@ -1,0 +1,26 @@
+---
+import { formatDate, postUrl, type BlogPost } from '../lib/posts';
+
+interface Props {
+  post: BlogPost;
+  index: number;
+}
+
+const { post, index } = Astro.props;
+const num = String(index).padStart(2, '0');
+const primaryTag = post.data.tags[0];
+---
+
+<li class="post-row">
+  <a class="post-row-link" href={postUrl(post.id)}>
+    <span class="post-idx">[{num}]</span>
+    <div class="post-row-main">
+      <div class="post-row-title">{post.data.title}</div>
+      {post.data.description && <p class="post-row-desc">{post.data.description}</p>}
+    </div>
+    <div class="post-row-meta">
+      {primaryTag && <span class="post-row-tag">{primaryTag}</span>}
+      <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+    </div>
+  </a>
+</li>

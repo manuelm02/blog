@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostRow from '../../components/PostRow.astro';
+import { getPublishedPosts } from '../../lib/posts';
+
+const posts = await getPublishedPosts();
+---
+
+<BaseLayout title="文章" description="Manuelm's Blog 全部文章归档">
+  <header class="page-head">
+    <h1 class="page-title">全部文章</h1>
+    <span class="page-meta">共 {posts.length} 篇</span>
+  </header>
+
+  {posts.length > 0 ? (
+    <ol class="post-list">
+      {posts.map((post, i) => (
+        <PostRow post={post} index={i + 1} />
+      ))}
+    </ol>
+  ) : (
+    <div class="empty-box">
+      <p class="empty-title">暂无文章</p>
+      <p class="empty-sub">在 src/content/posts/ 新增 Markdown 文件并推送即可自动构建上线。</p>
+    </div>
+  )}
+</BaseLayout>
