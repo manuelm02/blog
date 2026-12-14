@@ -140,7 +140,8 @@
         updateActive();
       } else if (e.key === 'Enter' && activeIndex >= 0 && currentMatches[activeIndex]) {
         e.preventDefault();
-        window.location.href = currentMatches[activeIndex].url;
+        if (window.__blogNavigate) window.__blogNavigate(currentMatches[activeIndex].url);
+        else window.location.href = currentMatches[activeIndex].url;
       }
     });
 

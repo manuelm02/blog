@@ -96,35 +96,4 @@ const readMins = estimateReadingMinutes(post.body);
       </aside>
     )}
   </div>
-
-  <script is:inline>
-    (function () {
-      var prose = document.getElementById('article-prose');
-      if (!prose) return;
-      prose.querySelectorAll('pre.astro-code').forEach(function (pre) {
-        if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrap')) return;
-        var wrap = document.createElement('div');
-        wrap.className = 'code-block-wrap';
-        pre.parentNode.insertBefore(wrap, pre);
-        wrap.appendChild(pre);
-
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'copy-code-btn';
-        btn.textContent = '复制';
-        btn.setAttribute('aria-label', '复制代码');
-        btn.addEventListener('click', function () {
-          var code = pre.querySelector('code');
-          var text = code ? code.innerText : pre.innerText;
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(function () {
-              btn.textContent = '已复制';
-              setTimeout(function () { btn.textContent = '复制'; }, 1600);
-            });
-          }
-        });
-        wrap.appendChild(btn);
-      });
-    })();
-  </script>
 </BaseLayout>
