@@ -9,7 +9,6 @@
   --ink-3: #7A7870;
   --klein: #002FA7;
   --klein-ink: #002FA7;
-  --klein-soft: rgba(0, 47, 167, 0.45);
   --klein-tint: rgba(0, 47, 167, 0.07);
   --signal: #E5481F;
 
@@ -38,7 +37,6 @@
   --ink-3: #6E7A91;
   --klein: #002FA7;
   --klein-ink: #6D9EFF;
-  --klein-soft: rgba(109, 158, 255, 0.50);
   --klein-tint: rgba(109, 158, 255, 0.11);
   --signal: #FF633B;
 
@@ -394,31 +392,6 @@ input {
 
 @keyframes blk {
   50% { opacity: 0; }
-}
-
-.motto-line {
-  margin: 12px 0 0;
-  padding-left: 2px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--mono);
-  font-size: 13px;
-  line-height: 1.4;
-  font-weight: 400;
-  letter-spacing: 0.025em;
-  color: var(--ink-3);
-  transition: color 200ms var(--ease);
-}
-
-.motto-line:hover {
-  color: var(--ink-2);
-}
-
-.motto-prefix {
-  color: var(--klein-soft);
-  font-weight: 600;
-  user-select: none;
 }
 
 .status-row {
