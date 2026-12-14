@@ -1,5 +1,6 @@
 export const SITE = {
   title: "Manuelm's Blog",
+  motto: 'Be water, my friend',
   description: 'Manuelm 的个人技术博客，记录系统架构、工程实践与工具链思考。',
   url: 'https://blog.manuelm.top',
   domain: 'blog.manuelm.top',
