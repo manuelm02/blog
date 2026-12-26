@@ -1,12 +1,12 @@
 export const SITE = {
   title: "Manuelm's Blog",
   motto: 'Be water, my friend',
-  description: 'Manuelm 的个人技术博客，记录系统架构、工程实践与工具链思考。',
+  bio: '记录系统架构、Java 后端实践、AI 工程探索与个人 Homelab 笔记。',
+  description: '记录系统架构、Java 后端实践、AI 工程探索与个人 Homelab 笔记。',
   url: 'https://blog.manuelm.top',
   domain: 'blog.manuelm.top',
   author: 'Manuelm',
   locale: 'zh-Hans',
   github: 'https://github.com/manuelm02',
   terminalPrompt: 'manuelm@blog:~',
-  edgeProvider: 'Cloudflare Pages',
 } as const;

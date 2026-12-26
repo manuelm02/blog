@@ -1,11 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="96" fill="#0D1017"/>
-  <path d="M96 0H416C469.019 0 512 42.9807 512 96V124H0V96C0 42.9807 42.9807 0 96 0Z" fill="#141925"/>
-  <line x1="0" y1="124" x2="512" y2="124" stroke="#232B3D" stroke-width="6"/>
-  <rect x="64" y="45" width="34" height="34" fill="#FF633B"/>
-  <rect x="118" y="45" width="34" height="34" fill="#6D9EFF"/>
-  <rect x="172" y="45" width="34" height="34" fill="#2D374D"/>
-  <path d="M62 224H106L184 318L106 412H62L140 318L62 224Z" fill="#6D9EFF"/>
-  <path d="M210 412V224H254L307 308L360 224H404V412H362V298L321 362H293L252 298V412H210Z" fill="#EEF2F8"/>
-  <rect x="420" y="368" width="30" height="44" fill="#2F6BFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    .c1-bg { fill: #FFFFFF; stroke: #CFCBC0; }
+    .c1-peaks { stroke: #141412; }
+    .c1-dot { fill: #002FA7; }
+    @media (prefers-color-scheme: dark) {
+      .c1-bg { fill: #121A2B; stroke: #2C3A56; }
+      .c1-peaks { stroke: #EEF2F8; }
+      .c1-dot { fill: #3B7BFF; }
+    }
+  </style>
+  <rect class="c1-bg" x="1.5" y="1.5" width="61" height="61" rx="12" stroke-width="2" />
+  <path class="c1-peaks" d="M14 45L24.5 23L32 35.5L40.5 20.5L50 45" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+  <circle class="c1-dot" cx="47.2" cy="17.2" r="4.8" />
 </svg>

@@ -1,5 +1,11 @@
 ---
-import { formatDate, postUrl, type BlogPost } from '../lib/posts';
+import {
+  formatDate,
+  getPostCategory,
+  getPostDisplayTags,
+  postUrl,
+  type BlogPost,
+} from '../lib/posts';
 
 interface Props {
   post: BlogPost;
@@ -8,10 +14,24 @@ interface Props {
 
 const { post, index } = Astro.props;
 const num = String(index).padStart(2, '0');
-const primaryTag = post.data.tags[0];
+const category = getPostCategory(post);
+const displayTags = getPostDisplayTags(post).slice(0, 2);
+const searchText = [
+  post.data.title,
+  post.data.description,
+  category,
+  ...post.data.tags,
+]
+  .filter(Boolean)
+  .join(' ');
 ---
 
-<li class="post-row">
+<li
+  class="post-row"
+  data-post-row
+  data-category={category}
+  data-search={searchText}
+>
   <a class="post-row-link" href={postUrl(post.id)}>
     <span class="post-idx">[{num}]</span>
     <div class="post-row-main">
@@ -19,7 +39,8 @@ const primaryTag = post.data.tags[0];
       {post.data.description && <p class="post-row-desc">{post.data.description}</p>}
     </div>
     <div class="post-row-meta">
-      {primaryTag && <span class="post-row-tag">{primaryTag}</span>}
+      <span class="post-row-cat">{category}</span>
+      {displayTags.map((tag) => <span class="post-row-tag">#{tag}</span>)}
       <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
     </div>
   </a>

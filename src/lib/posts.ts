@@ -12,6 +12,36 @@ export interface TagCount {
   count: number;
 }
 
+export interface CategoryCount {
+  category: string;
+  count: number;
+}
+
+export function getPostCategory(post: BlogPost): string {
+  const explicit = post.data.category?.trim();
+  if (explicit) return explicit;
+  const firstTag = post.data.tags[0]?.trim();
+  return firstTag || '随笔';
+}
+
+export function getPostDisplayTags(post: BlogPost): string[] {
+  const explicit = post.data.category?.trim();
+  const cleaned = post.data.tags.map((t) => t.trim()).filter(Boolean);
+  if (explicit) return cleaned.filter((t) => t !== explicit);
+  return cleaned.slice(1);
+}
+
+export function getCategoryCounts(posts: BlogPost[]): CategoryCount[] {
+  const counts = new Map<string, number>();
+  for (const post of posts) {
+    const category = getPostCategory(post);
+    counts.set(category, (counts.get(category) ?? 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .map(([category, count]) => ({ category, count }))
+    .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category, 'zh-Hans'));
+}
+
 export function getTagCounts(posts: BlogPost[]): TagCount[] {
   const counts = new Map<string, number>();
   for (const post of posts) {

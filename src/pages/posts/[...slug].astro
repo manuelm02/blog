@@ -4,6 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   estimateReadingMinutes,
   formatDate,
+  getPostCategory,
   getPublishedPosts,
   postUrl,
   tagUrl,
@@ -33,6 +34,7 @@ const { Content, headings } = await render(post);
 const tocItems = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const hasToc = tocItems.length >= 2;
 const readMins = estimateReadingMinutes(post.body);
+const category = getPostCategory(post);
 ---
 
 <BaseLayout title={post.data.title} description={post.data.description || post.data.title}>
@@ -44,6 +46,7 @@ const readMins = estimateReadingMinutes(post.body);
         {post.data.description && <p class="article-desc">{post.data.description}</p>}
 
         <div class="article-meta">
+          <span class="post-row-cat">{category}</span>
           <time datetime={post.data.pubDate.toISOString()}>发布于 {formatDate(post.data.pubDate)}</time>
           {post.data.updatedDate && (
             <time datetime={post.data.updatedDate.toISOString()}>更新于 {formatDate(post.data.updatedDate)}</time>
@@ -66,7 +69,7 @@ const readMins = estimateReadingMinutes(post.body);
       {(prevPost || nextPost) && (
         <nav class="post-pager" aria-label="相邻文章">
           {prevPost ? (
-            <a class="pager-card" href={postUrl(prevPost.id)}>
+            <a class="pager-card inst-card" href={postUrl(prevPost.id)}>
               <span class="pager-label">← 上一篇</span>
               <span class="pager-title">{prevPost.data.title}</span>
             </a>
@@ -74,7 +77,7 @@ const readMins = estimateReadingMinutes(post.body);
             <div />
           )}
           {nextPost && (
-            <a class="pager-card next" href={postUrl(nextPost.id)}>
+            <a class="pager-card next inst-card" href={postUrl(nextPost.id)}>
               <span class="pager-label">下一篇 →</span>
               <span class="pager-title">{nextPost.data.title}</span>
             </a>

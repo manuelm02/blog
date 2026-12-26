@@ -1,16 +1,16 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PostRow from '../components/PostRow.astro';
+import PostArchive from '../components/PostArchive.astro';
 import { SITE } from '../site.config';
 import { formatDate, getPublishedPosts, getTagCounts, postUrl, tagUrl } from '../lib/posts';
 
 const posts = await getPublishedPosts();
-const latestPosts = posts.slice(0, 10);
 const tagCounts = getTagCounts(posts);
+const yearSegments = Array.from({ length: 24 }, (_, i) => i);
+const buildYear = new Date().getFullYear();
 
 const terminalPayload = JSON.stringify({
   domain: SITE.domain,
-  edge: SITE.edgeProvider,
   postCount: posts.length,
   tags: tagCounts.map((t) => ({ tag: t.tag, count: t.count, url: tagUrl(t.tag) })),
   recent: posts.slice(0, 5).map((p) => ({
@@ -22,7 +22,7 @@ const terminalPayload = JSON.stringify({
 ---
 
 <BaseLayout>
-  <section class="tui-shell" aria-label="站点概览">
+  <section class="tui-shell inst-card" aria-label="站点概览">
     <div class="hero-grid">
       <div class="hero-left" id="hero-left">
         <div class="cross-x" id="cross-x" aria-hidden="true"></div>
@@ -37,14 +37,35 @@ const terminalPayload = JSON.stringify({
             <span class="motto-prefix" aria-hidden="true">//</span>
             <span>{SITE.motto}</span>
           </p>
+          <p class="hero-bio">{SITE.bio}</p>
         </div>
 
-        <div class="status-row">
-          <span>
-            <i class="px-dot" aria-hidden="true"></i>
-            <span id="tui-clock">--:--:--</span>
-          </span>
-          <span id="tui-year-progress" aria-label="今年进度"></span>
+        <div class="year-ruler" id="year-ruler" aria-label="年度进度标尺">
+          <div class="yr-meta">
+            <div class="yr-meta-left">
+              <span class="yr-year" id="yr-year">{buildYear}</span>
+              <span>年度进度</span>
+              <span class="yr-day" id="yr-day">DAY --- / 365</span>
+            </div>
+            <div class="yr-meta-right">
+              <span class="yr-rem" id="yr-rem">余 --- 天</span>
+              <span class="yr-pct" id="yr-pct">--.-%</span>
+            </div>
+          </div>
+
+          <div class="yr-track" id="yr-track" aria-hidden="true">
+            {yearSegments.map(() => (
+              <span class="yr-seg"><i class="yr-seg-fill"></i></span>
+            ))}
+          </div>
+
+          <div class="yr-ticks" aria-hidden="true">
+            <span>01·01</span>
+            <span>Q2</span>
+            <span>Q3</span>
+            <span>Q4</span>
+            <span>12·31</span>
+          </div>
         </div>
       </div>
 
@@ -67,9 +88,10 @@ const terminalPayload = JSON.stringify({
           </form>
           <div class="term-foot">
             <div class="term-btns" role="group" aria-label="快捷命令">
+              <button data-cmd="ls" type="button">ls</button>
               <button class="active" data-cmd="tags" type="button">tags</button>
               <button data-cmd="ping" type="button">ping</button>
-              <button data-cmd="ls" type="button">ls</button>
+              <button data-cmd="theme" type="button">theme</button>
               <button data-cmd="help" type="button">help</button>
             </div>
             <span class="tdim" style="font-size: 10px;">ENTER</span>
@@ -90,18 +112,7 @@ const terminalPayload = JSON.stringify({
       )}
     </div>
 
-    {latestPosts.length > 0 ? (
-      <ol class="post-list">
-        {latestPosts.map((post, i) => (
-          <PostRow post={post} index={i + 1} />
-        ))}
-      </ol>
-    ) : (
-      <div class="empty-box">
-        <p class="empty-title">暂无文章</p>
-        <p class="empty-sub">还没有发布第一篇文章，写好后会自动出现在这里。</p>
-      </div>
-    )}
+    <PostArchive posts={posts} pageSize={5} />
   </section>
 
   <script id="tui-data" type="application/json" set:html={terminalPayload} />

@@ -8,7 +8,7 @@
       class="search-input"
       id="search-input"
       type="search"
-      placeholder="搜索标题、标签或摘要..."
+      placeholder="搜索标题、分类、标签或摘要..."
       autocomplete="off"
     />
     <button class="kbd" id="search-close" type="button" style="cursor: pointer;">ESC</button>
@@ -26,7 +26,6 @@
     var input = document.getElementById('search-input');
     var resultsEl = document.getElementById('search-results');
     var countEl = document.getElementById('search-count');
-    var openBtn = document.getElementById('open-search');
     var closeBtn = document.getElementById('search-close');
     if (!dialog || !input || !resultsEl || !countEl) return;
 
@@ -63,12 +62,12 @@
         currentMatches = [];
         activeIndex = -1;
         countEl.textContent = '0 篇';
-        resultsEl.innerHTML = '<div class="search-empty">暂无文章，发布第一篇文章后即可实时搜索。</div>';
+        resultsEl.innerHTML = '<div class="search-empty">暂无已发布文章。</div>';
         return;
       }
       currentMatches = q
         ? list.filter(function (item) {
-            var hay = [item.title, item.description, (item.tags || []).join(' ')].join(' ').toLowerCase();
+            var hay = [item.title, item.description, item.category || '', (item.tags || []).join(' ')].join(' ').toLowerCase();
             return hay.indexOf(q) !== -1;
           })
         : list.slice(0, 12);
@@ -84,10 +83,11 @@
       resultsEl.innerHTML = currentMatches
         .map(function (item, idx) {
           var tags = (item.tags || []).map(function (t) { return '#' + t; }).join(' ');
+          var cat = item.category ? '[' + item.category + '] · ' : '';
           return (
             '<a class="search-item' + (idx === 0 ? ' active' : '') + '" href="' + escHtml(item.url) + '" data-idx="' + idx + '">' +
             '<div class="search-item-title">' + escHtml(item.title) + '</div>' +
-            '<div class="search-item-meta">' + escHtml(item.date) + (tags ? ' · ' + escHtml(tags) : '') + '</div>' +
+            '<div class="search-item-meta">' + escHtml(cat + item.date) + (tags ? ' · ' + escHtml(tags) : '') + '</div>' +
             '</a>'
           );
         })
@@ -118,7 +118,8 @@
       if (dialog.open) dialog.close();
     }
 
-    if (openBtn) openBtn.addEventListener('click', openSearch);
+    window.__openBlogSearch = openSearch;
+
     if (closeBtn) closeBtn.addEventListener('click', closeSearch);
     dialog.addEventListener('click', function (e) {
       if (e.target === dialog) closeSearch();

@@ -32,9 +32,11 @@ const { tag, posts } = Astro.props;
     <span class="page-meta">共 {posts.length} 篇</span>
   </header>
 
-  <ol class="post-list">
-    {posts.map((post, i) => (
-      <PostRow post={post} index={i + 1} />
-    ))}
-  </ol>
+  <div class="post-list-card inst-card" style="margin-top: 16px;">
+    <ol class="post-list">
+      {posts.map((post, i) => (
+        <PostRow post={post} index={i + 1} />
+      ))}
+    </ol>
+  </div>
 </BaseLayout>

@@ -1,12 +1,12 @@
 {
   "name": "Manuelm's Blog",
   "short_name": "Manuelm",
-  "description": "Manuelm 的个人技术博客",
+  "description": "记录系统架构、Java 后端实践、AI 工程探索与个人 Homelab 笔记。",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#090A0D",
-  "theme_color": "#090A0D",
+  "background_color": "#F5F4EF",
+  "theme_color": "#F5F4EF",
   "icons": [
     {
       "src": "/icon-192.png",

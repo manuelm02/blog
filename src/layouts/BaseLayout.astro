@@ -17,7 +17,7 @@ const year = new Date().getFullYear();
 ---
 
 <!doctype html>
-<html lang={SITE.locale} data-theme="light">
+<html lang={SITE.locale} data-theme="light" data-theme-mode="auto">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -27,7 +27,7 @@ const year = new Date().getFullYear();
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" id="meta-theme-color" content="#F7F7F4" />
+    <meta name="theme-color" id="meta-theme-color" content="#F5F4EF" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Manuelm" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -40,11 +40,13 @@ const year = new Date().getFullYear();
       (function () {
         var stored = null;
         try { stored = localStorage.getItem('manuelm-blog-theme'); } catch (e) {}
-        var preferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        var resolved = stored === 'dark' || stored === 'light' ? stored : preferred;
+        var mode = stored === 'light' || stored === 'dark' || stored === 'auto' ? stored : 'auto';
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var resolved = mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode;
+        document.documentElement.setAttribute('data-theme-mode', mode);
         document.documentElement.setAttribute('data-theme', resolved);
         var metaTheme = document.getElementById('meta-theme-color');
-        if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#090A0D' : '#F7F7F4');
+        if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#07090D' : '#F5F4EF');
       })();
     </script>
   </head>
@@ -67,20 +69,123 @@ const year = new Date().getFullYear();
     <SearchModal />
     <script is:inline>
       (function () {
-        window.__setBlogTheme = function (theme) {
-          document.documentElement.setAttribute('data-theme', theme);
+        var STORAGE_KEY = 'manuelm-blog-theme';
+        var THEME_ORDER = ['auto', 'light', 'dark'];
+        var THEME_LABELS = { auto: '自动', light: '浅色', dark: '深色' };
+        var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        var reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+        function resolveTheme(mode) {
+          if (mode === 'light' || mode === 'dark') return mode;
+          return darkQuery && darkQuery.matches ? 'dark' : 'light';
+        }
+
+        function syncThemeButton(mode, resolved) {
+          var btn = document.getElementById('theme-toggle');
+          if (!btn) return;
+          var label = THEME_LABELS[mode] || '自动';
+          var resolvedLabel = resolved === 'dark' ? '黑曜石深色' : '宣纸浅色';
+          var desc = mode === 'auto' ? '主题：自动（当前 ' + resolvedLabel + '）' : '主题：' + resolvedLabel;
+          btn.setAttribute('aria-label', desc + '，点击循环切换');
+          btn.setAttribute('title', desc + ' · 自动 → 浅色 → 深色');
+          btn.setAttribute('data-mode', mode);
+        }
+
+        function applyThemeMode(mode, persist) {
+          var valid = mode === 'light' || mode === 'dark' || mode === 'auto' ? mode : 'auto';
+          var resolved = resolveTheme(valid);
+          document.documentElement.setAttribute('data-theme-mode', valid);
+          document.documentElement.setAttribute('data-theme', resolved);
           var metaTheme = document.getElementById('meta-theme-color');
-          if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#090A0D' : '#F7F7F4');
-          try { localStorage.setItem('manuelm-blog-theme', theme); } catch (e) {}
-        };
-        window.__toggleBlogTheme = function () {
-          var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-          var next = current === 'dark' ? 'light' : 'dark';
-          window.__setBlogTheme(next);
-          return next;
+          if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#07090D' : '#F5F4EF');
+          if (persist) {
+            try { localStorage.setItem(STORAGE_KEY, valid); } catch (e) {}
+          }
+          syncThemeButton(valid, resolved);
+          return { mode: valid, resolved: resolved };
+        }
+
+        window.__getBlogThemeMode = function () {
+          var m = document.documentElement.getAttribute('data-theme-mode');
+          return m === 'light' || m === 'dark' || m === 'auto' ? m : 'auto';
         };
 
-        var clockTimer = null;
+        window.__setBlogThemeMode = function (mode) {
+          return applyThemeMode(mode, true);
+        };
+
+        window.__cycleBlogTheme = function () {
+          var current = window.__getBlogThemeMode();
+          var idx = THEME_ORDER.indexOf(current);
+          var next = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+          return applyThemeMode(next, true);
+        };
+
+        window.__toggleBlogTheme = window.__cycleBlogTheme;
+
+        // Bind header 3-state theme cycle button
+        var themeBtn = document.getElementById('theme-toggle');
+        if (themeBtn) {
+          themeBtn.addEventListener('click', function () {
+            window.__cycleBlogTheme();
+          });
+        }
+        applyThemeMode(window.__getBlogThemeMode(), false);
+
+        if (darkQuery) {
+          var onSchemeChange = function () {
+            if (window.__getBlogThemeMode() === 'auto') {
+              applyThemeMode('auto', false);
+            }
+          };
+          if (darkQuery.addEventListener) darkQuery.addEventListener('change', onSchemeChange);
+          else if (darkQuery.addListener) darkQuery.addListener(onSchemeChange);
+        }
+
+        // Global Header 12-Step Precision Digital Timepiece
+        function updateHeaderClock() {
+          var hhEl = document.getElementById('clock-hh');
+          var mmEl = document.getElementById('clock-mm');
+          var ssEl = document.getElementById('clock-ss');
+          var stepsEl = document.getElementById('clock-steps');
+          if (!hhEl || !mmEl || !ssEl) return;
+
+          var now = new Date();
+          var pad = function (n) { return String(n).padStart(2, '0'); };
+          var sec = now.getSeconds();
+          hhEl.textContent = pad(now.getHours());
+          mmEl.textContent = pad(now.getMinutes());
+          ssEl.textContent = pad(sec);
+
+          if (stepsEl) {
+            var activeStep = Math.floor(sec / 5);
+            var segs = stepsEl.children;
+            for (var i = 0; i < segs.length; i++) {
+              segs[i].classList.toggle('is-lit', i < activeStep);
+              segs[i].classList.toggle('is-head', i === activeStep);
+            }
+          }
+        }
+        updateHeaderClock();
+        setInterval(updateHeaderClock, 1000);
+
+        // Delegated desktop pointer-tracking Klein glow for all .inst-card
+        document.addEventListener(
+          'pointermove',
+          function (e) {
+            if (e.pointerType === 'touch') return;
+            if (reducedMotionQuery && reducedMotionQuery.matches) return;
+            var card = e.target && e.target.closest ? e.target.closest('.inst-card') : null;
+            if (!card) return;
+            var rect = card.getBoundingClientRect();
+            card.style.setProperty('--mx', (e.clientX - rect.left).toFixed(1) + 'px');
+            card.style.setProperty('--my', (e.clientY - rect.top).toFixed(1) + 'px');
+          },
+          { passive: true }
+        );
+
+        var yearTimer = null;
+        var pageAbort = null;
 
         function escHtml(s) {
           return String(s || '')
@@ -90,55 +195,93 @@ const year = new Date().getFullYear();
             .replace(/"/g, '&quot;');
         }
 
-        function initHome() {
-          if (clockTimer) {
-            clearInterval(clockTimer);
-            clockTimer = null;
+        function initHome(signal) {
+          if (yearTimer) {
+            clearInterval(yearTimer);
+            yearTimer = null;
           }
           var stage = document.getElementById('hero-left');
           if (!stage) return;
 
-          // 1. Live Clock & Dynamic Year Progress Bar
-          var clk = document.getElementById('tui-clock');
-          var yearEl = document.getElementById('tui-year-progress');
-          function updateTime() {
+          // 1. Full-Width 24-Segment Precision Year Ruler
+          function updateYearRuler() {
+            var yrYear = document.getElementById('yr-year');
+            var yrDay = document.getElementById('yr-day');
+            var yrRem = document.getElementById('yr-rem');
+            var yrPct = document.getElementById('yr-pct');
+            var yrTrack = document.getElementById('yr-track');
+            if (!yrTrack) return;
+
             var now = new Date();
-            var pad = function (n) { return String(n).padStart(2, '0'); };
-            if (clk) {
-              clk.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
-            }
-            if (yearEl) {
-              var y = now.getFullYear();
-              var start = new Date(y, 0, 1).getTime();
-              var end = new Date(y + 1, 0, 1).getTime();
-              var ratio = Math.max(0, Math.min(1, (now.getTime() - start) / (end - start)));
-              var pct = Math.round(ratio * 100);
-              var filled = Math.round(ratio * 10);
-              var bar = '█'.repeat(filled) + '░'.repeat(10 - filled);
-              yearEl.innerHTML = y + ' <span style="color:var(--klein-ink);">' + bar + '</span> ' + pct + '%';
+            var y = now.getFullYear();
+            var isLeap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+            var totalDays = isLeap ? 366 : 365;
+            var start = new Date(y, 0, 1);
+            var end = new Date(y + 1, 0, 1);
+            var todayStart = new Date(y, now.getMonth(), now.getDate());
+            var dayOfYear = Math.min(totalDays, Math.max(1, Math.floor((todayStart.getTime() - start.getTime()) / 86400000) + 1));
+            var remDays = Math.max(0, totalDays - dayOfYear);
+            var ratio = Math.max(0, Math.min(1, (now.getTime() - start.getTime()) / (end.getTime() - start.getTime())));
+            var pctText = (ratio * 100).toFixed(1) + '%';
+
+            if (yrYear) yrYear.textContent = String(y);
+            if (yrDay) yrDay.textContent = 'DAY ' + String(dayOfYear).padStart(3, '0') + ' / ' + totalDays;
+            if (yrRem) yrRem.textContent = '余 ' + remDays + ' 天';
+            if (yrPct) yrPct.textContent = pctText;
+
+            var segs = yrTrack.children;
+            var totalSegs = segs.length || 24;
+            var exactSegs = ratio * totalSegs;
+            var fullSegs = Math.floor(exactSegs);
+            var fracPct = Math.max(8, Math.round((exactSegs - fullSegs) * 100));
+
+            for (var i = 0; i < totalSegs; i++) {
+              var seg = segs[i];
+              var fill = seg.firstElementChild;
+              if (i < fullSegs) {
+                seg.classList.add('is-done');
+                seg.classList.remove('is-current');
+                if (fill) fill.style.width = '100%';
+              } else if (i === fullSegs && fullSegs < totalSegs) {
+                seg.classList.remove('is-done');
+                seg.classList.add('is-current');
+                if (fill) fill.style.width = fracPct + '%';
+              } else {
+                seg.classList.remove('is-done');
+                seg.classList.remove('is-current');
+                if (fill) fill.style.width = '0%';
+              }
             }
           }
-          updateTime();
-          clockTimer = setInterval(updateTime, 1000);
+          updateYearRuler();
+          yearTimer = setInterval(updateYearRuler, 60000);
 
           // 2. Left Crosshair Coordinate Tracking
           var cx = document.getElementById('cross-x');
           var cy = document.getElementById('cross-y');
           var coord = document.getElementById('coord-tag');
           if (cx && cy && coord) {
-            stage.addEventListener('pointermove', function (e) {
-              if (e.pointerType === 'touch') return;
-              var r = stage.getBoundingClientRect();
-              var x = Math.max(0, Math.round(e.clientX - r.left));
-              var y = Math.max(0, Math.round(e.clientY - r.top));
-              stage.classList.add('tracking');
-              cx.style.top = y + 'px';
-              cy.style.left = x + 'px';
-              coord.textContent = 'X:' + String(x).padStart(3, '0') + ' Y:' + String(y).padStart(3, '0');
-            });
-            stage.addEventListener('pointerleave', function () {
-              stage.classList.remove('tracking');
-            });
+            stage.addEventListener(
+              'pointermove',
+              function (e) {
+                if (e.pointerType === 'touch') return;
+                var r = stage.getBoundingClientRect();
+                var x = Math.max(0, Math.round(e.clientX - r.left));
+                var y = Math.max(0, Math.round(e.clientY - r.top));
+                stage.classList.add('tracking');
+                cx.style.top = y + 'px';
+                cy.style.left = x + 'px';
+                coord.textContent = 'X:' + String(x).padStart(3, '0') + ' Y:' + String(y).padStart(3, '0');
+              },
+              { signal: signal }
+            );
+            stage.addEventListener(
+              'pointerleave',
+              function () {
+                stage.classList.remove('tracking');
+              },
+              { signal: signal }
+            );
           }
 
           // 3. TUI Selection-Block Sweep on Title
@@ -164,6 +307,7 @@ const year = new Date().getFullYear();
 
             var sweeping = false;
             function runSweep(origin) {
+              if (reducedMotionQuery && reducedMotionQuery.matches) return;
               if (sweeping) return;
               sweeping = true;
               chars.forEach(function (sp, idx) {
@@ -176,16 +320,20 @@ const year = new Date().getFullYear();
               });
               setTimeout(function () { sweeping = false; }, 420);
             }
-            titleEl.addEventListener('pointerenter', function () { runSweep(0); });
-            titleEl.addEventListener('click', function (e) {
-              var idx = chars.indexOf(e.target);
-              runSweep(idx >= 0 ? idx : 0);
-            });
+            titleEl.addEventListener('pointerenter', function () { runSweep(0); }, { signal: signal });
+            titleEl.addEventListener(
+              'click',
+              function (e) {
+                var idx = chars.indexOf(e.target);
+                runSweep(idx >= 0 ? idx : 0);
+              },
+              { signal: signal }
+            );
           }
 
-          // 4. Interactive TUI Terminal (default: tags)
+          // 4. Theme-Adaptive Interactive Terminal
           var dataEl = document.getElementById('tui-data');
-          var payload = { domain: 'blog.manuelm.top', edge: 'Cloudflare Pages', postCount: 0, tags: [], recent: [] };
+          var payload = { domain: 'blog.manuelm.top', postCount: 0, tags: [], recent: [] };
           try {
             if (dataEl && dataEl.textContent) payload = JSON.parse(dataEl.textContent);
           } catch (e) {}
@@ -198,7 +346,7 @@ const year = new Date().getFullYear();
           function renderTags() {
             var head = '<div><span class="tp">$</span> tags</div>';
             if (!payload.tags || !payload.tags.length) {
-              return head + '<div class="tdim">empty (0 tags) · 发文后自动汇总全部标签</div>';
+              return head + '<div class="tdim">empty (0 tags)</div>';
             }
             var pills = payload.tags
               .map(function (t) {
@@ -211,7 +359,7 @@ const year = new Date().getFullYear();
           function renderLs() {
             var head = '<div><span class="tp">$</span> ls -lt ./posts | head -n 5</div>';
             if (!payload.recent || !payload.recent.length) {
-              return head + '<div class="tdim">total 0 (发文后显示最近 5 篇，点击直达)</div>';
+              return head + '<div class="tdim">total 0</div>';
             }
             var rows = payload.recent
               .map(function (p, i) {
@@ -223,21 +371,23 @@ const year = new Date().getFullYear();
           }
 
           function renderPing() {
+            var mode = window.__getBlogThemeMode ? window.__getBlogThemeMode() : 'auto';
+            var resolved = document.documentElement.getAttribute('data-theme') || 'light';
             return (
               '<div><span class="tp">$</span> ping ' + escHtml(payload.domain) + '</div>' +
-              '<div>EDGE   : ' + escHtml(payload.edge) + '</div>' +
               '<div>STATUS : <span class="tok">200 OK · healthy</span></div>' +
-              '<div>POSTS  : ' + payload.postCount + ' published</div>'
+              '<div>POSTS  : ' + payload.postCount + ' published</div>' +
+              '<div>THEME  : ' + escHtml(THEME_LABELS[mode] || mode) + ' (' + escHtml(resolved) + ')</div>'
             );
           }
 
           function renderHelp() {
             return (
               '<div><span class="tp">$</span> help</div>' +
-              '<div><span class="tp">tags</span>   查看全部文章标签</div>' +
-              '<div><span class="tp">ping</span>   检查博客边缘状态</div>' +
               '<div><span class="tp">ls</span>     列出最近 5 篇文章</div>' +
-              '<div><span class="tp">theme</span>  切换宣纸 / 黑曜石主题</div>' +
+              '<div><span class="tp">tags</span>   查看全部文章标签</div>' +
+              '<div><span class="tp">ping</span>   检查博客状态</div>' +
+              '<div><span class="tp">theme</span>  循环切换主题（自动 → 浅色 → 深色）</div>' +
               '<div><span class="tp">clear</span>  清空终端输出</div>'
             );
           }
@@ -251,8 +401,12 @@ const year = new Date().getFullYear();
             });
             if (cmd === 'clear') { out.innerHTML = ''; return; }
             if (cmd === 'theme') {
-              var next = window.__toggleBlogTheme ? window.__toggleBlogTheme() : 'light';
-              out.innerHTML = '<div><span class="tp">$</span> theme</div><div class="tok">switched theme -&gt; ' + escHtml(next) + '</div>';
+              var res = window.__cycleBlogTheme ? window.__cycleBlogTheme() : { mode: 'auto', resolved: 'light' };
+              var modeText = THEME_LABELS[res.mode] || res.mode;
+              var resolvedText = res.resolved === 'dark' ? 'obsidian' : 'paper';
+              out.innerHTML =
+                '<div><span class="tp">$</span> theme</div>' +
+                '<div class="tok">mode -&gt; ' + escHtml(modeText) + ' (' + escHtml(res.mode) + ' · ' + escHtml(resolvedText) + ')</div>';
               return;
             }
             if (cmd === 'tags') { out.innerHTML = renderTags(); return; }
@@ -264,15 +418,287 @@ const year = new Date().getFullYear();
 
           exec('tags');
           btns.forEach(function (b) {
-            b.addEventListener('click', function () { exec(b.getAttribute('data-cmd')); });
+            b.addEventListener('click', function () { exec(b.getAttribute('data-cmd')); }, { signal: signal });
           });
           if (form && input) {
-            form.addEventListener('submit', function (e) {
-              e.preventDefault();
-              exec(input.value);
-              input.value = '';
-            });
+            form.addEventListener(
+              'submit',
+              function (e) {
+                e.preventDefault();
+                exec(input.value);
+                input.value = '';
+              },
+              { signal: signal }
+            );
           }
+        }
+
+        function initArchives(signal) {
+          document.querySelectorAll('[data-archive-root]').forEach(function (root) {
+            var pageSize = Math.max(1, parseInt(root.getAttribute('data-page-size') || '5', 10) || 5);
+            var rows = Array.prototype.slice.call(root.querySelectorAll('[data-post-row]'));
+            if (!rows.length) return;
+
+            var catPills = Array.prototype.slice.call(root.querySelectorAll('[data-cat-pill]'));
+            var moreBtn = root.querySelector('[data-cat-more-btn]');
+            var moreDropdown = root.querySelector('[data-cat-dropdown]');
+            var moreItems = Array.prototype.slice.call(root.querySelectorAll('[data-cat-more-item]'));
+            var searchInput = root.querySelector('[data-archive-search]');
+            var kbdBtn = root.querySelector('[data-open-global-search]');
+            var filterEmpty = root.querySelector('[data-filter-empty]');
+            var resetBtn = root.querySelector('[data-filter-reset]');
+            var pagerBar = root.querySelector('[data-pager-bar]');
+            var rangeEl = root.querySelector('[data-pager-range]');
+            var pagesEl = root.querySelector('[data-pager-pages]');
+            var jumpForm = root.querySelector('[data-pager-jump-form]');
+            var jumpInput = root.querySelector('[data-pager-jump-input]');
+            var totalPagesEl = root.querySelector('[data-pager-total-pages]');
+
+            var state = {
+              category: 'all',
+              query: '',
+              page: 1,
+            };
+
+            function closeDropdown() {
+              if (!moreDropdown || !moreBtn) return;
+              moreDropdown.classList.remove('open');
+              moreBtn.setAttribute('aria-expanded', 'false');
+            }
+
+            function syncCategoryUI() {
+              var inOverflow = false;
+              catPills.forEach(function (btn) {
+                var val = btn.getAttribute('data-cat-pill');
+                btn.classList.toggle('active', val === state.category);
+              });
+              moreItems.forEach(function (btn) {
+                var val = btn.getAttribute('data-cat-more-item');
+                var isAct = val === state.category;
+                btn.classList.toggle('active', isAct);
+                if (isAct) inOverflow = true;
+              });
+              if (moreBtn) {
+                moreBtn.classList.toggle('active', inOverflow);
+                moreBtn.textContent = inOverflow ? state.category + ' ▾' : '更多分类 ▾';
+              }
+            }
+
+            function buildPageTokens(current, total) {
+              if (total <= 7) {
+                var arr = [];
+                for (var i = 1; i <= total; i++) arr.push(i);
+                return arr;
+              }
+              var set = [1, total, current - 1, current, current + 1].filter(function (n) {
+                return n >= 1 && n <= total;
+              });
+              set.sort(function (a, b) { return a - b; });
+              var uniq = [];
+              set.forEach(function (n) {
+                if (!uniq.length || uniq[uniq.length - 1] !== n) uniq.push(n);
+              });
+              var out = [];
+              for (var j = 0; j < uniq.length; j++) {
+                if (j > 0 && uniq[j] - uniq[j - 1] > 1) out.push('...');
+                out.push(uniq[j]);
+              }
+              return out;
+            }
+
+            function render() {
+              var q = state.query.trim().toLowerCase();
+              var matched = rows.filter(function (row) {
+                var cat = row.getAttribute('data-category') || '';
+                var hay = (row.getAttribute('data-search') || '').toLowerCase();
+                var catOk = state.category === 'all' || cat === state.category;
+                var qOk = !q || hay.indexOf(q) !== -1;
+                return catOk && qOk;
+              });
+
+              var total = matched.length;
+              var totalPages = Math.max(1, Math.ceil(total / pageSize));
+              if (state.page > totalPages) state.page = totalPages;
+              if (state.page < 1) state.page = 1;
+
+              var startIdx = (state.page - 1) * pageSize;
+              var endIdx = Math.min(total, startIdx + pageSize);
+              var visibleSet = new Set(matched.slice(startIdx, endIdx));
+
+              rows.forEach(function (row) {
+                row.hidden = !visibleSet.has(row);
+              });
+
+              if (filterEmpty) filterEmpty.hidden = total > 0;
+              if (pagerBar) pagerBar.hidden = total === 0;
+
+              if (total > 0) {
+                if (rangeEl) rangeEl.textContent = (startIdx + 1) + '–' + endIdx + ' / ' + total + ' 篇';
+                if (totalPagesEl) totalPagesEl.textContent = '/ ' + totalPages + ' 页';
+                if (jumpInput) jumpInput.placeholder = String(state.page);
+
+                if (pagesEl) {
+                  var tokens = buildPageTokens(state.page, totalPages);
+                  var html =
+                    '<button class="pager-btn" type="button" data-goto="' + (state.page - 1) + '"' +
+                    (state.page <= 1 ? ' disabled' : '') + ' aria-label="上一页">←</button>';
+                  tokens.forEach(function (tok) {
+                    if (tok === '...') {
+                      html += '<span class="pager-ellipsis" aria-hidden="true">…</span>';
+                    } else {
+                      html +=
+                        '<button class="pager-btn' + (tok === state.page ? ' active' : '') +
+                        '" type="button" data-goto="' + tok + '" aria-label="第 ' + tok + ' 页"' +
+                        (tok === state.page ? ' aria-current="page"' : '') + '>' + tok + '</button>';
+                    }
+                  });
+                  html +=
+                    '<button class="pager-btn" type="button" data-goto="' + (state.page + 1) + '"' +
+                    (state.page >= totalPages ? ' disabled' : '') + ' aria-label="下一页">→</button>';
+                  pagesEl.innerHTML = html;
+                }
+              }
+
+              syncCategoryUI();
+            }
+
+            catPills.forEach(function (btn) {
+              btn.addEventListener(
+                'click',
+                function () {
+                  state.category = btn.getAttribute('data-cat-pill') || 'all';
+                  state.page = 1;
+                  closeDropdown();
+                  render();
+                },
+                { signal: signal }
+              );
+            });
+
+            if (moreBtn && moreDropdown) {
+              moreBtn.addEventListener(
+                'click',
+                function (e) {
+                  e.stopPropagation();
+                  var isOpen = moreDropdown.classList.toggle('open');
+                  moreBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                },
+                { signal: signal }
+              );
+
+              moreItems.forEach(function (btn) {
+                btn.addEventListener(
+                  'click',
+                  function () {
+                    state.category = btn.getAttribute('data-cat-more-item') || 'all';
+                    state.page = 1;
+                    closeDropdown();
+                    render();
+                  },
+                  { signal: signal }
+                );
+              });
+
+              document.addEventListener(
+                'click',
+                function (e) {
+                  if (!moreDropdown.contains(e.target) && e.target !== moreBtn) {
+                    closeDropdown();
+                  }
+                },
+                { signal: signal }
+              );
+
+              document.addEventListener(
+                'keydown',
+                function (e) {
+                  if (e.key === 'Escape') closeDropdown();
+                },
+                { signal: signal }
+              );
+            }
+
+            if (searchInput) {
+              searchInput.addEventListener(
+                'input',
+                function () {
+                  state.query = searchInput.value || '';
+                  state.page = 1;
+                  render();
+                },
+                { signal: signal }
+              );
+            }
+
+            if (kbdBtn) {
+              kbdBtn.addEventListener(
+                'click',
+                function () {
+                  if (window.__openBlogSearch) window.__openBlogSearch();
+                },
+                { signal: signal }
+              );
+            }
+
+            if (resetBtn) {
+              resetBtn.addEventListener(
+                'click',
+                function () {
+                  state.category = 'all';
+                  state.query = '';
+                  state.page = 1;
+                  if (searchInput) searchInput.value = '';
+                  closeDropdown();
+                  render();
+                },
+                { signal: signal }
+              );
+            }
+
+            if (pagesEl) {
+              pagesEl.addEventListener(
+                'click',
+                function (e) {
+                  var btn = e.target && e.target.closest ? e.target.closest('[data-goto]') : null;
+                  if (!btn || btn.disabled) return;
+                  var target = parseInt(btn.getAttribute('data-goto') || '1', 10);
+                  if (!isNaN(target)) {
+                    state.page = target;
+                    render();
+                  }
+                },
+                { signal: signal }
+              );
+            }
+
+            if (jumpInput) {
+              jumpInput.addEventListener(
+                'input',
+                function () {
+                  jumpInput.value = jumpInput.value.replace(/[^0-9]/g, '');
+                },
+                { signal: signal }
+              );
+            }
+
+            if (jumpForm && jumpInput) {
+              jumpForm.addEventListener(
+                'submit',
+                function (e) {
+                  e.preventDefault();
+                  var num = parseInt((jumpInput.value || '').replace(/[^0-9]/g, ''), 10);
+                  if (!isNaN(num) && num >= 1) {
+                    state.page = num;
+                    render();
+                  }
+                  jumpInput.value = '';
+                },
+                { signal: signal }
+              );
+            }
+
+            render();
+          });
         }
 
         function initCodeCopy() {
@@ -315,7 +741,10 @@ const year = new Date().getFullYear();
         }
 
         function initPage() {
-          initHome();
+          if (pageAbort) pageAbort.abort();
+          pageAbort = new AbortController();
+          initHome(pageAbort.signal);
+          initArchives(pageAbort.signal);
           initCodeCopy();
           updateNavActive(window.location.pathname);
         }

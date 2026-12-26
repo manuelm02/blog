@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { formatDate, getPublishedPosts, postUrl } from '../lib/posts';
+import { formatDate, getPostCategory, getPublishedPosts, postUrl } from '../lib/posts';
 
 export const GET: APIRoute = async () => {
   const posts = await getPublishedPosts();
@@ -8,6 +8,7 @@ export const GET: APIRoute = async () => {
     url: postUrl(post.id),
     title: post.data.title,
     description: post.data.description,
+    category: getPostCategory(post),
     tags: post.data.tags,
     date: formatDate(post.data.pubDate),
   }));
