@@ -580,7 +580,7 @@ html[data-theme-mode="dark"] .theme-label-dark {
   pointer-events: none;
 }
 
-@media (hover: none) {
+@media (hover: none), (max-width: 768px) {
   .coord-tag {
     display: none;
   }

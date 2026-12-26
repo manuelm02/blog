@@ -4,7 +4,6 @@ import { SITE } from '../site.config';
 const pathname = Astro.url.pathname;
 const isHome = pathname === '/';
 const isPosts = pathname.startsWith('/posts');
-const isTags = pathname.startsWith('/tags');
 const steps = Array.from({ length: 12 }, (_, i) => i);
 ---
 
@@ -35,7 +34,6 @@ const steps = Array.from({ length: 12 }, (_, i) => i);
     <nav class="nav-group" aria-label="主导航">
       <a class={`nav-link${isHome ? ' active' : ''}`} href="/">首页</a>
       <a class={`nav-link${isPosts ? ' active' : ''}`} href="/posts/">文章</a>
-      <a class={`nav-link${isTags ? ' active' : ''}`} href="/tags/">标签</a>
     </nav>
 
     <div class="header-actions">
