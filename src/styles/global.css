@@ -2715,6 +2715,17 @@ html[data-theme-mode="dark"] .theme-label-dark {
   flex-wrap: wrap;
 }
 
+.footer-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.footer-icp:hover {
+  color: var(--klein-ink);
+}
+
 .footer-links {
   display: inline-flex;
   align-items: center;

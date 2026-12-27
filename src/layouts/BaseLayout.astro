@@ -84,7 +84,15 @@ const bodyClasses = [
 
     <footer class="site-footer">
       <div class="wrap footer-inner">
-        <span>© {year} {SITE.author} · {SITE.domain}</span>
+        <div class="footer-meta">
+          <span>© {year} {SITE.author} · {SITE.domain}</span>
+          {SITE.icp && (
+            <>
+              <span aria-hidden="true">·</span>
+              <a class="footer-icp" href={SITE.icpUrl} target="_blank" rel="noopener noreferrer">{SITE.icp}</a>
+            </>
+          )}
+        </div>
         <div class="footer-links">
           <a href="/rss.xml">RSS</a>
           <a href={SITE.github} target="_blank" rel="noopener noreferrer">GitHub</a>

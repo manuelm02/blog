@@ -8,5 +8,7 @@ export const SITE = {
   author: 'Manuelm',
   locale: 'zh-Hans',
   github: 'https://github.com/manuelm02',
+  icp: '沪ICP备2026016829号-1',
+  icpUrl: 'https://beian.miit.gov.cn/',
   terminalPrompt: 'manuelm@blog:~',
 } as const;
