@@ -120,19 +120,29 @@ input {
 
 /* ==========================================================================
    Precision Instrument Card (.inst-card)
-   L-shaped corner registration marks + desktop pointer-tracking Klein glow
+   Modern minimalist card surface + desktop pointer-tracking Klein glow
    ========================================================================== */
 
 .inst-card {
-  --corner-color: var(--line-strong);
   position: relative;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 1px 2px rgba(20, 20, 18, 0.04),
+    0 4px 12px -4px rgba(20, 20, 18, 0.045);
   transition:
     border-color 220ms var(--ease),
     background-color 220ms var(--ease),
     box-shadow 220ms var(--ease);
+}
+
+[data-theme="dark"] .inst-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.34),
+    0 8px 20px -8px rgba(0, 0, 0, 0.42);
 }
 
 .inst-card::before {
@@ -151,36 +161,8 @@ input {
   transition: opacity 260ms var(--ease);
 }
 
-.inst-card::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border-radius: 2px;
-  pointer-events: none;
-  z-index: 3;
-  background:
-    linear-gradient(var(--corner-color), var(--corner-color)) top left / 8px 1.5px no-repeat,
-    linear-gradient(var(--corner-color), var(--corner-color)) top left / 1.5px 8px no-repeat,
-    linear-gradient(var(--corner-color), var(--corner-color)) top right / 8px 1.5px no-repeat,
-    linear-gradient(var(--corner-color), var(--corner-color)) top right / 1.5px 8px no-repeat,
-    linear-gradient(var(--corner-color), var(--corner-color)) bottom left / 8px 1.5px no-repeat,
-    linear-gradient(var(--corner-color), var(--corner-color)) bottom left / 1.5px 8px no-repeat,
-    linear-gradient(var(--corner-color), var(--corner-color)) bottom right / 8px 1.5px no-repeat,
-    linear-gradient(var(--corner-color), var(--corner-color)) bottom right / 1.5px 8px no-repeat;
-  opacity: 0.72;
-  transition: opacity 220ms var(--ease);
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .inst-card:hover {
-    --corner-color: var(--klein-ink);
-  }
-
   .inst-card:hover::before {
-    opacity: 1;
-  }
-
-  .inst-card:hover::after {
     opacity: 1;
   }
 }
