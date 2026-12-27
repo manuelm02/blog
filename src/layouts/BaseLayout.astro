@@ -46,7 +46,7 @@ const bodyClasses = [
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" id="meta-theme-color" content="#F5F4EF" />
+    <meta name="theme-color" id="meta-theme-color" content="#F6F7FA" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Blog" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -65,7 +65,7 @@ const bodyClasses = [
         document.documentElement.setAttribute('data-theme-mode', mode);
         document.documentElement.setAttribute('data-theme', resolved);
         var metaTheme = document.getElementById('meta-theme-color');
-        if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#07090D' : '#F5F4EF');
+        if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#07090D' : '#F6F7FA');
       })();
     </script>
   </head>
@@ -185,7 +185,7 @@ const bodyClasses = [
         function syncThemeButton(mode, resolved) {
           var btn = document.getElementById('theme-toggle');
           if (!btn) return;
-          var resolvedLabel = resolved === 'dark' ? '黑曜石深色' : '宣纸浅色';
+          var resolvedLabel = resolved === 'dark' ? '黑曜石深色' : '精工浅色';
           var desc = mode === 'auto' ? '主题：自动（当前 ' + resolvedLabel + '）' : '主题：' + resolvedLabel;
           btn.setAttribute('aria-label', desc + '，点击循环切换');
           btn.setAttribute('title', desc + ' · 自动 → 浅色 → 深色');
@@ -198,7 +198,7 @@ const bodyClasses = [
           document.documentElement.setAttribute('data-theme-mode', valid);
           document.documentElement.setAttribute('data-theme', resolved);
           var metaTheme = document.getElementById('meta-theme-color');
-          if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#07090D' : '#F5F4EF');
+          if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#07090D' : '#F6F7FA');
           if (persist) {
             try { localStorage.setItem(STORAGE_KEY, valid); } catch (e) {}
           }
@@ -550,7 +550,7 @@ const bodyClasses = [
             if (cmd === 'theme') {
               var res = window.__cycleBlogTheme ? window.__cycleBlogTheme() : { mode: 'auto', resolved: 'light' };
               var modeText = THEME_LABELS[res.mode] || res.mode;
-              var resolvedText = res.resolved === 'dark' ? 'obsidian' : 'paper';
+              var resolvedText = res.resolved === 'dark' ? 'obsidian' : 'light';
               out.innerHTML =
                 '<div><span class="tp">$</span> theme</div>' +
                 '<div class="tok">mode -&gt; ' + escHtml(modeText) + ' (' + escHtml(res.mode) + ' · ' + escHtml(resolvedText) + ')</div>';
