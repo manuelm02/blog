@@ -1,5 +1,8 @@
 <dialog class="search-dialog" id="search-dialog" aria-label="搜索文章">
-  <div class="search-head">
+  <div class="sheet-handle" id="search-sheet-handle" aria-hidden="true">
+    <span></span>
+  </div>
+  <div class="search-head" id="search-head">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--ink-3); flex-shrink: 0;">
       <circle cx="11" cy="11" r="8"></circle>
       <path d="m21 21-4.3-4.3"></path>
@@ -11,11 +14,15 @@
       placeholder="搜索标题、分类、标签或摘要..."
       autocomplete="off"
     />
-    <button class="kbd" id="search-close" type="button" style="cursor: pointer;">ESC</button>
+    <button class="kbd search-close-btn" id="search-close" type="button" aria-label="关闭搜索">
+      <span class="search-close-desktop">ESC</span>
+      <span class="search-close-mobile">取消</span>
+    </button>
   </div>
   <div class="search-results" id="search-results"></div>
   <div class="search-foot">
-    <span>↑↓ 选择 · Enter 打开</span>
+    <span class="search-foot-desktop">↑↓ 选择 · Enter 打开</span>
+    <span class="search-foot-mobile">点按条目立即阅读</span>
     <span id="search-count">0 篇</span>
   </div>
 </dialog>
@@ -27,11 +34,15 @@
     var resultsEl = document.getElementById('search-results');
     var countEl = document.getElementById('search-count');
     var closeBtn = document.getElementById('search-close');
+    var handleEl = document.getElementById('search-sheet-handle');
+    var headEl = document.getElementById('search-head');
     if (!dialog || !input || !resultsEl || !countEl) return;
 
+    var reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     var indexData = null;
     var activeIndex = -1;
     var currentMatches = [];
+    var closeTimer = null;
 
     function escHtml(s) {
       return String(s || '')
@@ -105,25 +116,110 @@
     }
 
     function openSearch() {
-      if (dialog.open) return;
-      dialog.showModal();
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      dialog.classList.remove('is-closing');
+      dialog.style.transform = '';
+      if (!dialog.open) {
+        dialog.showModal();
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            dialog.classList.add('is-open');
+          });
+        });
+      } else {
+        dialog.classList.add('is-open');
+      }
       input.value = '';
       loadIndex().then(function () {
         render('');
-        input.focus();
+        try {
+          input.focus({ preventScroll: true });
+        } catch (e) {
+          input.focus();
+        }
       });
     }
 
-    function closeSearch() {
-      if (dialog.open) dialog.close();
+    function closeSearch(immediate) {
+      if (!dialog.open) return;
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      dialog.style.transform = '';
+      if (immediate || (reducedMotionQuery && reducedMotionQuery.matches)) {
+        dialog.classList.remove('is-open', 'is-closing');
+        dialog.close();
+        return;
+      }
+      dialog.classList.remove('is-open');
+      dialog.classList.add('is-closing');
+      closeTimer = setTimeout(function () {
+        closeTimer = null;
+        dialog.classList.remove('is-closing');
+        if (dialog.open) dialog.close();
+      }, 210);
     }
 
     window.__openBlogSearch = openSearch;
+    window.__closeBlogSearch = closeSearch;
 
-    if (closeBtn) closeBtn.addEventListener('click', closeSearch);
+    if (closeBtn) closeBtn.addEventListener('click', function () { closeSearch(false); });
     dialog.addEventListener('click', function (e) {
-      if (e.target === dialog) closeSearch();
+      if (e.target === dialog) closeSearch(false);
     });
+    dialog.addEventListener('cancel', function (e) {
+      e.preventDefault();
+      closeSearch(false);
+    });
+
+    // Mobile swipe-down to dismiss bottom sheet
+    var dragStartY = 0;
+    var dragDy = 0;
+    var dragging = false;
+    function bindSheetDrag(target) {
+      if (!target) return;
+      target.addEventListener(
+        'touchstart',
+        function (e) {
+          if (window.innerWidth > 768 || !dialog.open || e.touches.length !== 1) return;
+          if (e.target && e.target.closest && e.target.closest('button, input')) return;
+          dragStartY = e.touches[0].clientY;
+          dragDy = 0;
+          dragging = true;
+          dialog.style.transition = 'none';
+        },
+        { passive: true }
+      );
+      target.addEventListener(
+        'touchmove',
+        function (e) {
+          if (!dragging || e.touches.length !== 1) return;
+          dragDy = Math.max(0, e.touches[0].clientY - dragStartY);
+          if (dragDy > 0) {
+            dialog.style.transform = 'translateY(' + dragDy + 'px)';
+          }
+        },
+        { passive: true }
+      );
+      var finishDrag = function () {
+        if (!dragging) return;
+        dragging = false;
+        dialog.style.transition = '';
+        if (dragDy > 72) {
+          closeSearch(false);
+        } else {
+          dialog.style.transform = '';
+        }
+      };
+      target.addEventListener('touchend', finishDrag, { passive: true });
+      target.addEventListener('touchcancel', finishDrag, { passive: true });
+    }
+    bindSheetDrag(handleEl);
+    bindSheetDrag(headEl);
 
     input.addEventListener('input', function () {
       render(input.value);
@@ -141,15 +237,17 @@
         updateActive();
       } else if (e.key === 'Enter' && activeIndex >= 0 && currentMatches[activeIndex]) {
         e.preventDefault();
-        if (window.__blogNavigate) window.__blogNavigate(currentMatches[activeIndex].url);
-        else window.location.href = currentMatches[activeIndex].url;
+        var url = currentMatches[activeIndex].url;
+        closeSearch(true);
+        if (window.__blogNavigate) window.__blogNavigate(url);
+        else window.location.href = url;
       }
     });
 
     document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (dialog.open) closeSearch();
+        if (dialog.open) closeSearch(false);
         else openSearch();
       }
     });

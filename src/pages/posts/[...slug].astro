@@ -37,7 +37,12 @@ const readMins = estimateReadingMinutes(post.body);
 const category = getPostCategory(post);
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description || post.data.title}>
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description || post.data.title}
+  isArticle={true}
+  hasToc={hasToc}
+>
   <div class={`article-shell${hasToc ? '' : ' no-toc'}`}>
     <article>
       <header class="article-header">

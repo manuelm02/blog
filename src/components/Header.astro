@@ -7,29 +7,56 @@ const isPosts = pathname.startsWith('/posts');
 const steps = Array.from({ length: 12 }, (_, i) => i);
 ---
 
-<header class="site-header">
+<header class="site-header" id="site-header">
   <div class="wrap header-inner">
-    <a class="brand-link" href="/" aria-label={SITE.title}>
-      <svg
-        class="brand-logo"
-        width="36"
-        height="36"
-        viewBox="0 0 64 64"
-        fill="none"
-        aria-hidden="true"
+    <div class="header-left">
+      <a class="brand-link" href="/" aria-label={SITE.title}>
+        <svg
+          class="brand-logo"
+          width="36"
+          height="36"
+          viewBox="0 0 64 64"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect class="brand-logo-bg" x="1.5" y="1.5" width="61" height="61" rx="10.7" stroke-width="2" />
+          <path
+            class="brand-logo-peaks"
+            d="M14 45L24.5 23L32 35.5L40.5 20.5L50 45"
+            stroke-width="4.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <circle class="brand-logo-dot" cx="47.2" cy="17.2" r="4.8" />
+        </svg>
+        <span class="brand-text">{SITE.title}</span>
+      </a>
+
+      <button
+        class="mobile-back-btn"
+        id="mobile-back-btn"
+        type="button"
+        aria-label="返回上一页"
       >
-        <rect class="brand-logo-bg" x="1.5" y="1.5" width="61" height="61" rx="10.7" stroke-width="2" />
-        <path
-          class="brand-logo-peaks"
-          d="M14 45L24.5 23L32 35.5L40.5 20.5L50 45"
-          stroke-width="4.6"
+        <svg
+          class="mobile-back-chevron"
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.3"
           stroke-linecap="round"
           stroke-linejoin="round"
-        />
-        <circle class="brand-logo-dot" cx="47.2" cy="17.2" r="4.8" />
-      </svg>
-      <span class="brand-text">{SITE.title}</span>
-    </a>
+          aria-hidden="true"
+        >
+          <path d="m15 18-6-6 6-6"></path>
+        </svg>
+        <span>返回</span>
+      </button>
+    </div>
+
+    <div class="header-article-title" id="header-article-title" aria-hidden="true"></div>
 
     <nav class="nav-group" aria-label="主导航">
       <a class={`nav-link${isHome ? ' active' : ''}`} href="/">首页</a>
@@ -47,6 +74,35 @@ const steps = Array.from({ length: 12 }, (_, i) => i);
           {steps.map(() => <i class="clock-step"></i>)}
         </span>
       </div>
+
+      <button
+        class="mobile-toc-btn"
+        id="mobile-toc-btn"
+        type="button"
+        aria-label="打开文章目录"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        title="文章目录"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <circle cx="4" cy="6" r="1.2" fill="currentColor" stroke="none"></circle>
+          <circle cx="4" cy="12" r="1.2" fill="currentColor" stroke="none"></circle>
+          <circle cx="4" cy="18" r="1.2" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </button>
 
       <button
         class="theme-cycle-btn"
