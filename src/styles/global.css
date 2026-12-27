@@ -420,6 +420,37 @@ button:active:not(:disabled),
   flex-shrink: 0;
 }
 
+/* Control 0: Desktop Search Icon Button (36px × 36px, rx 6px) */
+.header-search-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    border-color 160ms var(--ease),
+    color 160ms var(--ease),
+    background-color 160ms var(--ease);
+}
+
+.header-search-btn:hover {
+  border-color: var(--klein-ink);
+  color: var(--klein-ink);
+  background: var(--panel-surface);
+}
+
+.header-search-btn:focus-visible {
+  outline: 2px solid var(--klein-ink);
+  outline-offset: 2px;
+}
+
 /* Control 1: 12-Step Precision Digital Timepiece (36px, rx 6px) */
 .header-clock {
   display: inline-flex;
@@ -595,7 +626,8 @@ html[data-theme-mode="dark"] .theme-label-dark {
     gap: 8px;
   }
 
-  .nav-group {
+  .nav-group,
+  .header-search-btn {
     display: none;
   }
 
@@ -2400,7 +2432,7 @@ html[data-theme-mode="dark"] .theme-label-dark {
 }
 
 /* ==========================================================================
-   Search Dialog (⌘K Desktop Zoom-Fade & Mobile Bottom-Up Sheet)
+   Search Dialog (⌘K Desktop Zoom-Fade & Mobile Top-Anchored Overlay)
    ========================================================================== */
 
 .sheet-handle {
@@ -2563,29 +2595,51 @@ html[data-theme-mode="dark"] .theme-label-dark {
   }
 
   .search-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    min-height: 44px;
+    padding: 0 10px;
+    margin: -6px -6px -6px 0;
     border: none;
+    border-radius: 8px;
     background: transparent;
     color: var(--klein-ink);
     font-family: var(--sans);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
-    padding: 6px 4px;
+    flex-shrink: 0;
+    transition: background-color 150ms var(--ease);
+  }
+
+  .search-close-btn:active {
+    background: var(--klein-tint);
   }
 
   .search-dialog {
-    margin: auto 0 0 0;
+    position: fixed;
+    top: var(--vv-top, 0px);
+    left: 0;
+    right: 0;
+    bottom: auto;
     width: 100%;
     max-width: 100%;
-    max-height: 82dvh;
-    border-radius: 16px 16px 0 0;
+    max-height: var(--vv-height, 100dvh);
+    margin: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: 0;
+    border-radius: 0 0 14px 14px;
+    border-top: none;
     border-left: none;
     border-right: none;
-    border-bottom: none;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.28);
-    opacity: 1;
-    transform: translateY(100%);
-    transition: transform 260ms var(--ease);
+    border-bottom: 1px solid var(--line-strong);
+    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.24);
+    opacity: 0;
+    transform: translateY(-12px);
+    transition:
+      opacity 190ms var(--ease),
+      transform 220ms var(--ease);
   }
 
   .search-dialog[open] {
@@ -2594,23 +2648,31 @@ html[data-theme-mode="dark"] .theme-label-dark {
   }
 
   .search-dialog.is-open {
+    opacity: 1;
     transform: translateY(0);
   }
 
   .search-dialog.is-closing {
-    opacity: 1;
-    transform: translateY(100%);
-    transition: transform 200ms var(--ease);
+    opacity: 0;
+    transform: translateY(-12px);
+    transition:
+      opacity 160ms var(--ease),
+      transform 180ms var(--ease);
   }
 
   .search-head {
-    padding: 6px 16px 12px;
+    flex-shrink: 0;
+    min-height: 52px;
+    padding: 10px 14px;
   }
 
   .search-results {
-    flex: 1;
-    min-height: 180px;
-    max-height: 58dvh;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     padding: 8px 10px;
   }
 
@@ -2619,7 +2681,8 @@ html[data-theme-mode="dark"] .theme-label-dark {
   }
 
   .search-foot {
-    padding: 9px 16px;
+    flex-shrink: 0;
+    padding: 8px 14px;
   }
 }
 

@@ -1,7 +1,4 @@
 <dialog class="search-dialog" id="search-dialog" aria-label="搜索文章">
-  <div class="sheet-handle" id="search-sheet-handle" aria-hidden="true">
-    <span></span>
-  </div>
   <div class="search-head" id="search-head">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--ink-3); flex-shrink: 0;">
       <circle cx="11" cy="11" r="8"></circle>
@@ -34,8 +31,7 @@
     var resultsEl = document.getElementById('search-results');
     var countEl = document.getElementById('search-count');
     var closeBtn = document.getElementById('search-close');
-    var handleEl = document.getElementById('search-sheet-handle');
-    var headEl = document.getElementById('search-head');
+    var headerSearchBtn = document.getElementById('header-search-btn');
     if (!dialog || !input || !resultsEl || !countEl) return;
 
     var reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -43,6 +39,42 @@
     var activeIndex = -1;
     var currentMatches = [];
     var closeTimer = null;
+    var vvSyncTimers = [];
+
+    function clearVvTimers() {
+      while (vvSyncTimers.length) {
+        clearTimeout(vvSyncTimers.pop());
+      }
+    }
+
+    function clearVisualViewportVars() {
+      dialog.style.removeProperty('--vv-height');
+      dialog.style.removeProperty('--vv-top');
+    }
+
+    function syncVisualViewport() {
+      if (!dialog.open || window.innerWidth > 768) {
+        clearVisualViewportVars();
+        return;
+      }
+      var vv = window.visualViewport;
+      if (vv && typeof vv.height === 'number' && vv.height > 0) {
+        var h = Math.floor(vv.height);
+        var top = Math.max(0, Math.round(vv.offsetTop || 0));
+        dialog.style.setProperty('--vv-height', h + 'px');
+        dialog.style.setProperty('--vv-top', top + 'px');
+      } else {
+        dialog.style.setProperty('--vv-height', window.innerHeight + 'px');
+        dialog.style.setProperty('--vv-top', '0px');
+      }
+    }
+
+    function scheduleVisualViewportSync() {
+      clearVvTimers();
+      syncVisualViewport();
+      vvSyncTimers.push(setTimeout(syncVisualViewport, 120));
+      vvSyncTimers.push(setTimeout(syncVisualViewport, 320));
+    }
 
     function escHtml(s) {
       return String(s || '')
@@ -115,6 +147,14 @@
       }
     }
 
+    function focusSearchInput() {
+      try {
+        input.focus({ preventScroll: true });
+      } catch (e) {
+        input.focus();
+      }
+    }
+
     function openSearch() {
       if (closeTimer) {
         clearTimeout(closeTimer);
@@ -124,27 +164,30 @@
       dialog.style.transform = '';
       if (!dialog.open) {
         dialog.showModal();
+        syncVisualViewport();
         requestAnimationFrame(function () {
           requestAnimationFrame(function () {
             dialog.classList.add('is-open');
+            syncVisualViewport();
           });
         });
       } else {
         dialog.classList.add('is-open');
+        syncVisualViewport();
       }
       input.value = '';
+      focusSearchInput();
+      scheduleVisualViewportSync();
       loadIndex().then(function () {
-        render('');
-        try {
-          input.focus({ preventScroll: true });
-        } catch (e) {
-          input.focus();
-        }
+        if (!dialog.open) return;
+        render(input.value);
+        syncVisualViewport();
       });
     }
 
     function closeSearch(immediate) {
       if (!dialog.open) return;
+      clearVvTimers();
       if (closeTimer) {
         clearTimeout(closeTimer);
         closeTimer = null;
@@ -153,6 +196,7 @@
       if (immediate || (reducedMotionQuery && reducedMotionQuery.matches)) {
         dialog.classList.remove('is-open', 'is-closing');
         dialog.close();
+        clearVisualViewportVars();
         return;
       }
       dialog.classList.remove('is-open');
@@ -161,12 +205,20 @@
         closeTimer = null;
         dialog.classList.remove('is-closing');
         if (dialog.open) dialog.close();
-      }, 210);
+        clearVisualViewportVars();
+      }, 200);
     }
 
     window.__openBlogSearch = openSearch;
     window.__closeBlogSearch = closeSearch;
+    window.__syncBlogSearchViewport = syncVisualViewport;
 
+    if (headerSearchBtn) {
+      headerSearchBtn.addEventListener('click', function () {
+        if (dialog.open) closeSearch(false);
+        else openSearch();
+      });
+    }
     if (closeBtn) closeBtn.addEventListener('click', function () { closeSearch(false); });
     dialog.addEventListener('click', function (e) {
       if (e.target === dialog) closeSearch(false);
@@ -176,50 +228,12 @@
       closeSearch(false);
     });
 
-    // Mobile swipe-down to dismiss bottom sheet
-    var dragStartY = 0;
-    var dragDy = 0;
-    var dragging = false;
-    function bindSheetDrag(target) {
-      if (!target) return;
-      target.addEventListener(
-        'touchstart',
-        function (e) {
-          if (window.innerWidth > 768 || !dialog.open || e.touches.length !== 1) return;
-          if (e.target && e.target.closest && e.target.closest('button, input')) return;
-          dragStartY = e.touches[0].clientY;
-          dragDy = 0;
-          dragging = true;
-          dialog.style.transition = 'none';
-        },
-        { passive: true }
-      );
-      target.addEventListener(
-        'touchmove',
-        function (e) {
-          if (!dragging || e.touches.length !== 1) return;
-          dragDy = Math.max(0, e.touches[0].clientY - dragStartY);
-          if (dragDy > 0) {
-            dialog.style.transform = 'translateY(' + dragDy + 'px)';
-          }
-        },
-        { passive: true }
-      );
-      var finishDrag = function () {
-        if (!dragging) return;
-        dragging = false;
-        dialog.style.transition = '';
-        if (dragDy > 72) {
-          closeSearch(false);
-        } else {
-          dialog.style.transform = '';
-        }
-      };
-      target.addEventListener('touchend', finishDrag, { passive: true });
-      target.addEventListener('touchcancel', finishDrag, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncVisualViewport);
+      window.visualViewport.addEventListener('scroll', syncVisualViewport);
     }
-    bindSheetDrag(handleEl);
-    bindSheetDrag(headEl);
+    window.addEventListener('resize', syncVisualViewport);
+    input.addEventListener('focus', scheduleVisualViewportSync);
 
     input.addEventListener('input', function () {
       render(input.value);

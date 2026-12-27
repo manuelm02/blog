@@ -1,6 +1,6 @@
 {
   "name": "Manuelm's Blog",
-  "short_name": "Manuelm",
+  "short_name": "Blog",
   "description": "记录系统架构、Java 后端实践、AI 工程探索与个人 Homelab 笔记。",
   "start_url": "/",
   "scope": "/",

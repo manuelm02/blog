@@ -64,6 +64,29 @@ const steps = Array.from({ length: 12 }, (_, i) => i);
     </nav>
 
     <div class="header-actions">
+      <button
+        class="header-search-btn"
+        id="header-search-btn"
+        type="button"
+        aria-label="搜索文章（⌘K）"
+        title="搜索 ⌘K"
+      >
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+      </button>
+
       <div class="header-clock" id="header-clock" aria-label="实时精密时计">
         <span class="clock-led" aria-hidden="true"></span>
         <span class="clock-hm">
